@@ -1,0 +1,118 @@
+// Eraser ERD — Clinic Appointment and Diagnostics Platform
+
+// ─── Entities ───────────────────────────────────────────
+
+Patient [icon: user, color: blue] {
+  patient_id UUID PK
+  full_name string
+  date_of_birth date
+  gender enum // 'male', 'female', 'other'
+  phone string
+  email string
+  blood_group string
+  address text
+  created_at timestamp
+}
+
+Specialty [icon: book, color: teal] {
+  specialty_id UUID PK
+  specialty_name string // e.g. 'Dermatology', 'ENT', 'General'
+  description string
+}
+
+Doctor [icon: activity, color: teal] {
+  doctor_id UUID PK
+  full_name string
+  specialty_id UUID FK
+  phone string
+  email string
+  consultation_fee decimal
+  available_days string // e.g. 'Mon,Wed,Fri'
+  joined_at date
+}
+
+Appointment [icon: calendar, color: yellow] {
+  appointment_id UUID PK
+  patient_id UUID FK
+  doctor_id UUID FK
+  scheduled_at timestamp
+  appointment_status enum // 'scheduled', 'completed', 'cancelled', 'no_show'
+  reason_for_visit text
+  booked_at timestamp
+}
+
+Consultation [icon: message-square, color: orange] {
+  consultation_id UUID PK
+  appointment_id UUID FK
+  patient_id UUID FK
+  doctor_id UUID FK
+  consultation_date timestamp
+  symptoms text
+  diagnosis text
+  notes text
+  follow_up_date date
+}
+
+DiagnosticTest [icon: flask, color: purple] {
+  test_id UUID PK
+  test_name string // e.g. 'CBC', 'LFT', 'X-Ray'
+  test_category string // e.g. 'blood', 'imaging', 'urine'
+  standard_price decimal
+  turnaround_days int
+}
+
+TestPrescription [icon: file-plus, color: purple] {
+  prescription_id UUID PK
+  consultation_id UUID FK
+  test_id UUID FK
+  prescribed_by UUID FK // doctor_id
+  prescribed_at timestamp
+  urgency enum // 'routine', 'urgent'
+  notes string
+}
+
+DiagnosticReport [icon: file-text, color: red] {
+  report_id UUID PK
+  prescription_id UUID FK
+  patient_id UUID FK
+  generated_by string // lab technician name
+  report_date timestamp
+  result_summary text
+  result_file_url string
+  is_abnormal boolean
+}
+
+Payment [icon: credit-card, color: green] {
+  payment_id UUID PK
+  patient_id UUID FK
+  appointment_id UUID FK
+  prescription_id UUID FK // null if paying for consultation only
+  amount decimal
+  payment_for enum // 'consultation', 'diagnostic', 'both'
+  payment_method enum // 'cash', 'UPI', 'card', 'insurance'
+  payment_status enum // 'pending', 'paid', 'refunded'
+  transaction_id string
+  paid_at timestamp
+}
+
+// ─── Relationships ───────────────────────────────────────
+
+Specialty.specialty_id < Doctor.specialty_id
+
+Patient.patient_id < Appointment.patient_id
+Doctor.doctor_id < Appointment.doctor_id
+
+Appointment.appointment_id - Consultation.appointment_id
+Patient.patient_id < Consultation.patient_id
+Doctor.doctor_id < Consultation.doctor_id
+
+Consultation.consultation_id < TestPrescription.consultation_id
+DiagnosticTest.test_id < TestPrescription.test_id
+Doctor.doctor_id < TestPrescription.prescribed_by
+
+TestPrescription.prescription_id < DiagnosticReport.prescription_id
+Patient.patient_id < DiagnosticReport.patient_id
+
+Patient.patient_id < Payment.patient_id
+Appointment.appointment_id < Payment.appointment_id
+TestPrescription.prescription_id < Payment.prescription_id
